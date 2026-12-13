@@ -1,19 +1,20 @@
-# Локальное окружение и кэши
-.DS_Store
-.venv/
-__pycache__/
-.pytest_cache/
-.ruff_cache/
-.ipynb_checkpoints/
-
-# Рабочие данные и исполненные тетрадки
+# Личные данные, локальные копии и архивы
 /local/
 /data/
 /apple_health_export/
-/analysis-*.ipynb
-/Apple-Watch-activity.ipynb
 *.csv
 *.xml
 *.zip
 *.gpx
-!examples/synthetic_health.xml
+*.ipynb
+!/analysis.ipynb
+
+# Окружение и временные файлы
+.venv/
+.env
+.ipynb_checkpoints/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+/tmp/
