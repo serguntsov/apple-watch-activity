@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.ipynb_checkpoints/
+/apple_health_export/
+/local/
+*.xml
+*.zip
+*.gpx
+!examples/synthetic_health.xml
+daily_activity.csv
+quality.csv
+inventory.csv
+activity_summary.csv

@@ -1,0 +1,64 @@
+[project]
+name = "hourly-activity"
+version = "0.1.0"
+description = "Сравнение почасовой активности в дни с силовой и без записанной силовой"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "matplotlib>=3.10",
+    "numpy>=2.2",
+    "pandas>=2.2",
+    "tzdata>=2025.2",
+]
+
+[dependency-groups]
+notebook = ["jupyterlab>=4.4", "nbconvert>=7.16"]
+lint = ["pre-commit>=4.2", "ruff>=0.11"]
+tests = ["pytest>=8.4"]
+
+[tool.uv]
+default-groups = ["notebook", "lint", "tests"]
+
+[tool.uv.workspace]
+members = []
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+extend-exclude = ["local", "apple_health_export"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "A", "SIM", "RET", "ARG", "ANN",
+    "S", "BLE", "FBT", "COM", "C4", "DTZ", "EM", "FIX", "ISC", "ICN", "LOG",
+    "G", "PIE", "T20", "PYI", "PT", "Q", "RSE", "SLOT", "TID", "FLY", "PERF",
+    "RUF", "ERA", "FAST", "FURB", "PLE", "PLW", "C90",
+    "ASYNC210", "ASYNC220", "ASYNC221", "ASYNC230", "ASYNC251",
+]
+ignore = [
+    "ANN001", "ANN002", "ANN003", # Аннотации результата обязательны.
+    "COM812",                   # Конфликт с форматтером.
+    "G004",                     # F-строки в журнале.
+    "RUF001", "RUF002", "RUF003", # Кириллица в тексте.
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+"analysis.ipynb" = ["T201"] # Итоги исследования отображаются в ячейках.
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-branches = 5
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

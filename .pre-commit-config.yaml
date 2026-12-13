@@ -1,0 +1,18 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        files: '\.(py|ipynb)$'
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        files: '\.(py|ipynb)$'
+      - id: no-process-talk
+        name: no-process-talk
+        entry: uv run python hooks/no_process_talk.py
+        language: system
+        types: [python]
