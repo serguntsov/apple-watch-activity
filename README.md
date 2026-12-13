@@ -26,11 +26,12 @@
 
 ## Как запустить
 
-Все графики и таблицы сохранены в [analysis.ipynb](analysis.ipynb). Для повторного расчёта скачайте тетрадку и выполните в её папке следующие команды. Проверено на Python 3.12.
+Все графики и таблицы сохранены в [analysis.ipynb](analysis.ipynb). Для повторного расчёта установите [uv](https://docs.astral.sh/uv/getting-started/installation/) и запустите JupyterLab из корня проекта.
 
 ```bash
-python -m pip install jupyterlab pandas numpy matplotlib
-python -m jupyterlab analysis.ipynb
+uv run --locked jupyter lab analysis.ipynb
 ```
+
+При первом запуске uv создаст окружение и установит зависимости из `uv.lock`. Проект проверен на Python 3.12.
 
 В JupyterLab выберите **Run → Run All Cells**. Для загрузки данных нужен интернет. Аккаунт Hugging Face и локальная папка с CSV не требуются.
