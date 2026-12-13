@@ -9,7 +9,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from activity_analysis import HOURS, cosine_matrix, load_profiles, summarize_pairs
+from activity_analysis import (
+    HOURS,
+    compare_strength_timing,
+    cosine_matrix,
+    load_profiles,
+    summarize_pairs,
+)
 from scripts.prepare_data import (
     DayData,
     Sample,
@@ -104,20 +110,26 @@ def test_duplicate_overlap_and_local_gym_date(tmp_path: Path) -> None:
         'workoutActivityType="HKWorkoutActivityTypeTraditionalStrengthTraining" '
         'startDate="2029-12-31 23:30:00 +0000"/>'
     )
+    earlier = workout.replace(
+        "2029-12-31 23:30:00 +0000",
+        "2030-01-01 00:20:00 +0300",
+    )
     path = tmp_path / "export.zip"
     with ZipFile(path, "w") as archive:
         archive.writestr(
             "apple_health_export/export.xml",
-            f"<HealthData>{record}{record}{other}{phone}{workout}</HealthData>",
+            f"<HealthData>{record}{record}{other}{phone}{workout}{earlier}</HealthData>",
         )
     day = date(2030, 1, 1)
     days = {day: DayData()}
     zone = ZoneInfo("Europe/Moscow")
     end = date(2030, 1, 2)
     sources = [Watch("Watch0", day, end), Watch("Watch1", day, end)]
-    samples, gym, _ = collect_samples(path, days, zone, sources)
+    starts = {}
+    samples, gym, _ = collect_samples(path, days, zone, sources, gym_starts=starts)
     assert len(samples) == 2
     assert gym == {day}
+    assert starts[day].astimezone(zone).hour == 0
     assert allocate(samples, days, zone, sources) == Counter({day: 1})
     assert days[day].bins[10] == [20, 20]
     assert count_overlaps(days[day]) == (1, 1)
@@ -159,3 +171,21 @@ def test_pairs_are_counted_once() -> None:
     table, delta = summarize_pairs(similarity, np.array([1, 1, 0, 0]))
     assert table["Число пар"].tolist() == [1, 4, 1]
     assert delta == pytest.approx(0.8)
+
+
+def test_strength_alignment_across_midnight() -> None:
+    """
+    Совместить одинаковые профили с пиками у разных часов начала.
+    """
+
+    days = pd.date_range("2030-01-01", periods=2)
+    values = np.zeros((2, 24))
+    values[0, [23, 0]] = [10, 3]
+    values[1, [1, 2]] = [10, 3]
+    profiles = pd.DataFrame(values, columns=HOURS).assign(date=days, is_gym=1)
+    sessions = pd.DataFrame({"date": days, "start_hour": [23, 1]})
+    pairs = compare_strength_timing(profiles, sessions)
+
+    assert pairs.at[0, "gap_hours"] == 2
+    assert pairs.at[0, "clock_similarity"] == pytest.approx(0)
+    assert pairs.at[0, "aligned_similarity"] == pytest.approx(1)

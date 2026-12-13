@@ -230,6 +230,8 @@ def collect_samples(
     days: dict[date, DayData],
     zone: ZoneInfo,
     watches: list[Watch],
+    *,
+    gym_starts: dict[date, datetime] | None = None,
 ) -> tuple[Counter[Sample], set[date], dict[date, float]]:
     """
     Собрать силовые, наблюдения покрытия, суточные сводки и энергию часов.
@@ -249,9 +251,12 @@ def collect_samples(
                     attrs["activeEnergyBurnedUnit"],
                 )
         elif tag == "Workout" and attrs["workoutActivityType"] in GYM_TYPES:
-            day = read_instant(attrs["startDate"]).astimezone(zone).date()
+            start = read_instant(attrs["startDate"])
+            day = start.astimezone(zone).date()
             if day in days:
                 gym.add(day)
+                if gym_starts is not None:
+                    gym_starts[day] = min(start, gym_starts.get(day, start))
         elif tag == "Record" and kind in {ENERGY, STAND}:
             collect_watch_record(attrs, days, zone, watches, (first, last), samples)
     return samples, gym, summaries
@@ -393,7 +398,14 @@ def prepare(args: argparse.Namespace, zone: ZoneInfo) -> None:
         for index in range((args.end - args.start).days)
     }
     watches = parse_watches(args.watch, args.start, args.end)
-    samples, gym, summaries = collect_samples(args.export, days, zone, watches)
+    gym_starts: dict[date, datetime] = {}
+    samples, gym, summaries = collect_samples(
+        args.export,
+        days,
+        zone,
+        watches,
+        gym_starts=gym_starts,
+    )
     if args.gym_dates:
         with args.gym_dates.open(encoding="utf-8-sig", newline="") as stream:
             dates = csv.DictReader(stream)
@@ -402,7 +414,7 @@ def prepare(args: argparse.Namespace, zone: ZoneInfo) -> None:
     duplicates = allocate(samples, days, zone, watches)
     use_stand = any(data.stand_hours for data in days.values())
     method = "apple_stand_hour" if use_stand else "energy_record_hours"
-    profiles, quality = [], []
+    profiles, quality, sessions = [], [], []
     for day, data in days.items():
         values = [fsum(data.bins.get(hour, ())) for hour in range(24)]
         observed = data.stand_hours if use_stand else set(data.bins)
@@ -424,6 +436,8 @@ def prepare(args: argparse.Namespace, zone: ZoneInfo) -> None:
         )
         if not reason:
             profiles.append([day, int(day in gym), *values])
+            if day in gym_starts:
+                sessions.append([day, gym_starts[day].astimezone(zone).hour])
 
     write_csv(
         args.output / "daily_activity.csv",
@@ -450,6 +464,11 @@ def prepare(args: argparse.Namespace, zone: ZoneInfo) -> None:
         args.output / "activity_summary.csv",
         ["date", "apple_active_kcal"],
         sorted(summaries.items()),
+    )
+    write_csv(
+        args.output / "strength_sessions.csv",
+        ["date", "start_hour"],
+        sessions,
     )
 
 

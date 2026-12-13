@@ -100,3 +100,35 @@ def compare_profiles(frame: pd.DataFrame) -> tuple[pd.DataFrame, float]:
         cosine_matrix(frame[HOURS].to_numpy(dtype=float)),
         frame["is_gym"].to_numpy(dtype=int),
     )
+
+
+def compare_strength_timing(
+    profiles: pd.DataFrame,
+    sessions: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Сравнить пары силовых дней до и после сдвига к часу начала силовой.
+    """
+
+    gym = profiles.loc[profiles["is_gym"].eq(1)].merge(
+        sessions[["date", "start_hour"]],
+        on="date",
+        validate="one_to_one",
+    )
+    if not gym["start_hour"].isin(range(24)).all():
+        msg = "Час начала силовой должен быть целым числом от 0 до 23."
+        raise ValueError(msg)
+
+    values = gym[HOURS].to_numpy(dtype=float)
+    start_hours = gym["start_hour"].to_numpy(dtype=int)
+    relative_hours = (start_hours[:, None] + np.arange(-12, 12)) % 24
+    aligned = np.take_along_axis(values, relative_hours, axis=1)
+    left, right = np.triu_indices(len(gym), k=1)
+    gap = np.abs(start_hours[left] - start_hours[right])
+    return pd.DataFrame(
+        {
+            "gap_hours": np.minimum(gap, 24 - gap),
+            "clock_similarity": cosine_matrix(values)[left, right],
+            "aligned_similarity": cosine_matrix(aligned)[left, right],
+        },
+    )
