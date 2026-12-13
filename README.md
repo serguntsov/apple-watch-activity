@@ -2,6 +2,12 @@
 
 Исследование одного человека. Сравниваем, насколько похожи распределения активных ккал по 24 часам в парах «зал — зал» и «зал — без записанной силовой». В [analysis.ipynb](analysis.ipynb) есть тепловая карта, два почасовых профиля, сводка по парам, проверки устойчивости и вывод.
 
+## Тетрадка и данные
+
+В Git хранится тетрадка с кодом, скрипт подготовки и синтетический XML для проверки. Реальные CSV передаются отдельно. Для запуска положите `daily_activity.csv` в папку `data/` рядом с тетрадкой. Отчёт качества, даты изменения режима и файлы сверки положите туда же. В первой ячейке можно сменить папку или задать её через `ACTIVITY_DATA_DIR`.
+
+Если CSV доступны по прямым HTTPS-ссылкам, задайте в `ACTIVITY_DATA_DIR` общий адрес папки с файлами. Для Hugging Face это адрес вида `https://huggingface.co/datasets/OWNER/DATASET/resolve/main`. Для закрытого датасета участники с доступом могут скачать файлы в `data/` из интерфейса Hugging Face или командой `hf download OWNER/DATASET --repo-type dataset --local-dir data` после входа. Тетрадка прочитает скачанные CSV локально. [Документация Hugging Face](https://huggingface.co/docs/hub/datasets-downloading)
+
 ## Запуск на синтетическом примере
 
 Нужны Python 3.12+ и [uv](https://docs.astral.sh/uv/). Запускайте из корня проекта.
@@ -10,13 +16,15 @@
 uv sync --locked
 uv run --locked python scripts/prepare_data.py examples/synthetic_health.xml \
   --start 2030-01-01 --end 2030-01-08 --watch Watch0 --output local/synthetic
-uv run --locked jupyter lab analysis.ipynb
+ACTIVITY_DATA_DIR=local/synthetic ACTIVITY_DATA_LABEL="Синтетический пример" \
+  uv run --locked jupyter lab analysis.ipynb
 ```
 
 В Jupyter выполните все ячейки сверху вниз. Для исполнения из терминала:
 
 ```sh
-uv run --locked jupyter nbconvert --to notebook --execute analysis.ipynb \
+ACTIVITY_DATA_DIR=local/synthetic ACTIVITY_DATA_LABEL="Синтетический пример" \
+  uv run --locked jupyter nbconvert --to notebook --execute analysis.ipynb \
   --output-dir local --output analysis-synthetic.ipynb
 ```
 
@@ -47,7 +55,7 @@ uv run --locked pre-commit install
      --output-dir local --output analysis-real.ipynb
    ```
 
-Откройте `local/analysis-real.ipynb` с готовыми результатами. Для интерактивного прогона исходного ноутбука используйте `ACTIVITY_DATA_DIR=local/real uv run --locked jupyter lab analysis.ipynb`. Все реальные файлы, скриншоты и исполненные ноутбуки храните в игнорируемой папке `local/` или вне Git. Перед сохранением исходного ноутбука после прогона на реальных данных очистите выводы ячеек.
+Откройте `local/analysis-real.ipynb` с готовыми результатами. Для интерактивного прогона используйте `ACTIVITY_DATA_DIR=local/real uv run --locked jupyter lab analysis.ipynb`. Папки `data/` и `local/` исключены из Git. Перед сохранением исходного ноутбука после прогона на реальных данных очистите выводы ячеек.
 
 ## Формат файлов
 

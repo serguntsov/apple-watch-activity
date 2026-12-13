@@ -11,10 +11,18 @@ PAIR_NAMES: Final = ["Зал – зал", "Зал – без силовой", "�
 
 def load_profiles(path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
-    Проверить контракт CSV и выделить пустые и нулевые профили.
+    Прочитать CSV и проверить почасовые профили.
     """
 
-    frame = pd.read_csv(path)
+    return validate_profiles(pd.read_csv(path))
+
+
+def validate_profiles(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Проверить поля и выделить пустые и нулевые профили.
+    """
+
+    frame = frame.copy()
     fields = ["date", "is_gym", *HOURS]
     if list(frame.columns) != fields:
         msg = "Ожидались колонки date,is_gym,h00,…,h23 в указанном порядке."

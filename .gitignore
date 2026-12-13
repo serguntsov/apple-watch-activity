@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 .ipynb_checkpoints/
 /apple_health_export/
+/data/
 /local/
 *.xml
 *.zip
@@ -14,3 +15,5 @@ daily_activity.csv
 quality.csv
 inventory.csv
 activity_summary.csv
+context_days.csv
+fitness.csv
